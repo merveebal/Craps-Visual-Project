@@ -33,6 +33,12 @@ public class CrapsUI extends JFrame {
     private JLabel streakLabel;
     private JLabel winRateLabel;
     private JTextArea historyArea;
+    private SumChartPanel sumChart;        // Person 3: sum distribution chart
+
+    private Timer rollTimer;               // Person 3: dice roll animation
+    private boolean animating = false;
+    private static final int ROLL_FRAMES = 14;
+    private static final int FRAME_MS = 55;
 
     private JTextField betField;
     private JButton chip10Btn;
@@ -193,8 +199,15 @@ public class CrapsUI extends JFrame {
                 TEXT_GRAY
         ));
 
+        sumChart = new SumChartPanel();
+
+        JPanel center = new JPanel(new BorderLayout(0, 8));
+        center.setOpaque(false);
+        center.add(sumChart, BorderLayout.NORTH);
+        center.add(scroll, BorderLayout.CENTER);
+
         panel.add(top, BorderLayout.NORTH);
-        panel.add(scroll, BorderLayout.CENTER);
+        panel.add(center, BorderLayout.CENTER);
         return panel;
     }
 
@@ -316,17 +329,51 @@ public class CrapsUI extends JFrame {
     }
 
     private void rollDice() {
-        if (player.getCurrentBet() <= 0 || engine.isGameOver()) {
+        if (animating || player.getCurrentBet() <= 0 || engine.isGameOver()) {
             return;
         }
 
+        // The real result is decided now; the animation only shows it.
         int[] dice = engine.rollDice();
-        int d1 = dice[0];
-        int d2 = dice[1];
-        int sum = d1 + d2;
+        final int d1 = dice[0];
+        final int d2 = dice[1];
 
-        dicePanel.setDice(d1, d2);
+        animating = true;
+        rollBtn.setEnabled(false);       // no double clicks while rolling
+        newRoundBtn.setEnabled(false);
+        statusLabel.setText("Rolling...");
+        statusLabel.setForeground(TEXT_LIGHT);
+        sumLabel.setText("Sum: ...");
+
+        final java.util.Random rnd = new java.util.Random();
+        final int[] frame = {0};
+
+        rollTimer = new Timer(FRAME_MS, e -> {
+            frame[0]++;
+            if (frame[0] < ROLL_FRAMES) {
+                // tumble: random faces, shake that calms down over time
+                double strength = 1.0 - (double) frame[0] / ROLL_FRAMES;
+                dicePanel.setDice(rnd.nextInt(6) + 1, rnd.nextInt(6) + 1);
+                dicePanel.setTumble(
+                        (rnd.nextDouble() - 0.5) * 1.2 * strength,
+                        (rnd.nextDouble() - 0.5) * 1.2 * strength,
+                        (int) ((rnd.nextInt(21) - 10) * strength),
+                        (int) (-Math.abs(rnd.nextInt(25)) * strength));
+            } else {
+                ((Timer) e.getSource()).stop();
+                dicePanel.setTumble(0, 0, 0, 0);
+                dicePanel.setDice(d1, d2);
+                animating = false;
+                showResult(d1, d2);
+            }
+        });
+        rollTimer.start();
+    }
+
+    private void showResult(int d1, int d2) {
+        int sum = d1 + d2;
         sumLabel.setText("Sum: " + sum);
+        sumChart.recordSum(sum);
 
         int prevTarget = engine.getTargetPoint();
         int prevWins = engine.getWinCount();
@@ -430,7 +477,7 @@ public class CrapsUI extends JFrame {
         winRateLabel.setText(String.format("%.1f%%", rate));
 
         boolean roundActive = player.getCurrentBet() > 0 && !engine.isGameOver();
-        boolean canBet = !roundActive;
+        boolean canBet = !roundActive && !animating;
 
         betField.setEnabled(canBet);
         chip10Btn.setEnabled(canBet);
@@ -439,13 +486,17 @@ public class CrapsUI extends JFrame {
         maxBetBtn.setEnabled(canBet);
         placeBetBtn.setEnabled(canBet);
 
-        rollBtn.setEnabled(roundActive);
-        newRoundBtn.setEnabled(engine.isGameOver());
+        rollBtn.setEnabled(roundActive && !animating);
+        newRoundBtn.setEnabled(engine.isGameOver() && !animating);
     }
 
     private static class DicePanel extends JPanel {
         private int die1 = 0;
         private int die2 = 0;
+
+        // Person 3: tumble state used during the roll animation
+        private double angle1 = 0, angle2 = 0;
+        private int shakeX = 0, shakeY = 0;
 
         public DicePanel() {
             setOpaque(false);
@@ -455,6 +506,14 @@ public class CrapsUI extends JFrame {
         public void setDice(int d1, int d2) {
             die1 = d1;
             die2 = d2;
+            repaint();
+        }
+
+        public void setTumble(double a1, double a2, int dx, int dy) {
+            angle1 = a1;
+            angle2 = a2;
+            shakeX = dx;
+            shakeY = dy;
             repaint();
         }
 
@@ -469,8 +528,15 @@ public class CrapsUI extends JFrame {
             int startX = (getWidth() - (size * 2 + gap)) / 2;
             int startY = (getHeight() - size) / 2;
 
-            drawDie(g2, startX, startY, size, die1);
-            drawDie(g2, startX + size + gap, startY, size, die2);
+            drawRotated(g2, startX + shakeX, startY + shakeY, size, die1, angle1);
+            drawRotated(g2, startX + size + gap - shakeX, startY + shakeY, size, die2, angle2);
+        }
+
+        private void drawRotated(Graphics2D g2, int x, int y, int size, int value, double angle) {
+            Graphics2D g = (Graphics2D) g2.create();
+            g.rotate(angle, x + size / 2.0, y + size / 2.0);
+            drawDie(g, x, y, size, value);
+            g.dispose();
         }
 
         private void drawDie(Graphics2D g2, int x, int y, int size, int value) {
