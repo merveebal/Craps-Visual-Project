@@ -5,7 +5,7 @@ Visual Programming dersi kapsamında geliştirilen, olasılık hesaplama ve duru
 ## Ekip ve Görev Dağılımı
 - **1. Kişi:** Arayüz (UI / Swing)
 - **2. Kişi:** Oyun Mantığı ve Kurallar (`Player.java`, `GameEngine.java`) — *Tamamlandı*
-- **3. Kişi:** Animasyon ve İstatistik Paneli
+- **3. Kişi:** Animasyon ve İstatistik Paneli (`SumChartPanel.java`, `CrapsUI.java` içindeki zar animasyonu) — *Tamamlandı*
 
 ## Mevcut Sınıflar ve Metotlar
 
@@ -23,3 +23,14 @@ Craps kurallarını, zar üretimini, hedef sayı olasılığını ve tur istatis
 - `resetGame()` — Yeni tur için oyun durumunu sıfırlar.
 - `getTargetPoint()`, `isGameOver()` — Oyun durumu bilgileri.
 - `getTotalRolls()`, `getWinCount()`, `getLoseCount()`, `getCurrentStreak()` — Oturum istatistikleri.
+
+### `SumChartPanel.java`
+İstatistik panelinde yer alan, zar toplamlarının dağılımını gösteren çubuk grafik.
+- `recordSum(int sum)` — Her atıştan sonra gelen toplamı (2–12) kaydeder ve grafiği günceller.
+- `waysToRoll(int sum)` — İki zarla o toplamın kaç farklı şekilde gelebileceğini (36 olasılık içinden) döner.
+- Mavi çubuklar her toplamın gerçekleşen yüzdesini, altın çizgiler ise beklenen olasılığı (`ways / 36`) gösterir. Son gelen toplam yeşil renkle vurgulanır.
+
+### Zar Animasyonu (`CrapsUI.java`)
+- **Roll Dice** butonuna basıldığında zarlar yaklaşık 0,8 saniye boyunca `javax.swing.Timer` ile dönüp sallanır, ardından gerçek sonuç gösterilir.
+- Sonuç animasyon başlamadan önce `GameEngine.rollDice()` ile belirlenir; animasyon yalnızca görseldir ve olasılıkları etkilemez.
+- Animasyon sırasında butonlar kilitlenir, böylece art arda tıklama ile oyun durumu bozulmaz.
