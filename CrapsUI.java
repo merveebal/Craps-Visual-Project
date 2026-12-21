@@ -14,6 +14,7 @@ public class CrapsUI extends JFrame {
     private static final Color TEXT_GRAY = new Color(170, 182, 195);
     private static final Color GREEN = new Color(46, 204, 113);
     private static final Color RED = new Color(231, 76, 60);
+    private static final Color DISABLED_BG = new Color(62, 68, 78);
 
     private GameEngine engine;
     private Player player;
@@ -49,6 +50,7 @@ public class CrapsUI extends JFrame {
 
         try {
             UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
+            UIManager.put("Button.disabledText", new Color(175, 184, 194));
         } catch (Exception ignored) {
         }
 
@@ -83,7 +85,7 @@ public class CrapsUI extends JFrame {
         infoPanel.setOpaque(false);
 
         balanceLabel = makeInfoLabel("Balance: 1000", GOLD);
-        betLabel = makeInfoLabel("Bet: 0", TEXT_LIGHT);
+        betLabel = makeInfoLabel("Points: 0", TEXT_LIGHT);
         targetLabel = makeInfoLabel("Target: NONE", TEXT_GRAY);
         probLabel = makeInfoLabel("Chance: -%", GREEN);
 
@@ -111,7 +113,7 @@ public class CrapsUI extends JFrame {
                 new EmptyBorder(16, 16, 16, 16)
         ));
 
-        statusLabel = new JLabel("Enter your bet and click Place Bet to start.", SwingConstants.CENTER);
+        statusLabel = new JLabel("Enter your points and click Set Points to start.", SwingConstants.CENTER);
         statusLabel.setFont(new Font("SansSerif", Font.BOLD, 15));
         statusLabel.setForeground(TEXT_LIGHT);
         statusLabel.setOpaque(true);
@@ -220,7 +222,7 @@ public class CrapsUI extends JFrame {
         JPanel betPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
         betPanel.setOpaque(false);
 
-        JLabel betText = new JLabel("Bet:");
+        JLabel betText = new JLabel("Points:");
         betText.setForeground(TEXT_LIGHT);
         betText.setFont(new Font("SansSerif", Font.BOLD, 13));
         betPanel.add(betText);
@@ -235,7 +237,7 @@ public class CrapsUI extends JFrame {
         chip50Btn = makeButton("+50", new Color(55, 71, 90), TEXT_LIGHT);
         chip100Btn = makeButton("+100", new Color(55, 71, 90), TEXT_LIGHT);
         maxBetBtn = makeButton("Max", new Color(55, 71, 90), GOLD);
-        placeBetBtn = makeButton("Place Bet", GOLD, Color.BLACK);
+        placeBetBtn = makeButton("Set Points", GOLD, Color.BLACK);
 
         chip10Btn.addActionListener(e -> addBet(10));
         chip50Btn.addActionListener(e -> addBet(50));
@@ -305,12 +307,12 @@ public class CrapsUI extends JFrame {
         }
 
         if (!player.placeBet(amount)) {
-            statusLabel.setText("Invalid bet! Enter between 1 and " + player.getBalance() + ".");
+            statusLabel.setText("Invalid points! Enter between 1 and " + player.getBalance() + ".");
             statusLabel.setForeground(RED);
             return;
         }
 
-        statusLabel.setText("Bet placed (" + amount + "). Click Roll Dice!");
+        statusLabel.setText("Points set (" + amount + "). Click Roll Dice!");
         statusLabel.setForeground(GOLD);
         updateUIState();
     }
@@ -384,7 +386,7 @@ public class CrapsUI extends JFrame {
         engine.resetGame();
         dicePanel.setDice(0, 0);
         sumLabel.setText("Sum: -");
-        statusLabel.setText("New round ready. Place your bet!");
+        statusLabel.setText("New round ready. Set your points!");
         statusLabel.setForeground(TEXT_LIGHT);
         updateUIState();
     }
@@ -403,7 +405,7 @@ public class CrapsUI extends JFrame {
             sumLabel.setText("Sum: -");
             betField.setText("50");
             historyArea.append("--- Balance reset to " + STARTING_BALANCE + " ---\n");
-            statusLabel.setText("Balance reset. Place your bet to play.");
+            statusLabel.setText("Balance reset. Set your points to play.");
             statusLabel.setForeground(GOLD);
             updateUIState();
         }
@@ -411,7 +413,7 @@ public class CrapsUI extends JFrame {
 
     private void updateUIState() {
         balanceLabel.setText("Balance: " + player.getBalance());
-        betLabel.setText("Bet: " + player.getCurrentBet());
+        betLabel.setText("Points: " + player.getCurrentBet());
 
         int target = engine.getTargetPoint();
         targetLabel.setText("Target: " + (target == 0 ? "NONE" : target));
@@ -438,8 +440,10 @@ public class CrapsUI extends JFrame {
         chip100Btn.setEnabled(canBet);
         maxBetBtn.setEnabled(canBet);
         placeBetBtn.setEnabled(canBet);
+        placeBetBtn.setBackground(canBet ? GOLD : DISABLED_BG);
 
         rollBtn.setEnabled(roundActive);
+        rollBtn.setBackground(roundActive ? GREEN : DISABLED_BG);
         newRoundBtn.setEnabled(engine.isGameOver());
     }
 
